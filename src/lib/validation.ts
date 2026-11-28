@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/db/schema";
 import { normalizeBdPhone } from "./phone";
+import { MAX_TRUCKS, parseTruckSizes } from "./trucks";
+
+const emptyToUndef = (v: unknown) => (v === "" || v === null || v === undefined ? undefined : v);
 
 const trimmed = (max: number) => z.string().trim().max(max, `Too long (max ${max} characters)`);
 
@@ -21,11 +24,26 @@ export const orderInputSchema = z.object({
   phone: bdPhone,
   productId: z.string().trim().min(1, "Please choose a product").max(64),
   sizeId: z.string().trim().max(64).optional().or(z.literal("")).transform((v) => v || undefined),
-  quantityCft: z.coerce
-    .number({ invalid_type_error: "Enter quantity in CFT" })
-    .int("Quantity must be a whole number")
-    .min(10, "Minimum order is 10 CFT")
-    .max(100000, "For very large orders please call us"),
+  orderUnit: z.enum(["cft", "truck"]).optional().default("cft"),
+  quantityCft: z.preprocess(
+    emptyToUndef,
+    z.coerce
+      .number({ invalid_type_error: "Enter quantity in CFT" })
+      .int("Quantity must be a whole number")
+      .min(10, "Minimum order is 10 CFT")
+      .max(100000, "For very large orders please call us")
+      .optional(),
+  ),
+  truckSizeCft: z.preprocess(emptyToUndef, z.coerce.number({ invalid_type_error: "Choose a truck size" }).int("Choose a truck size").positive("Choose a truck size").optional()),
+  truckCount: z.preprocess(
+    emptyToUndef,
+    z.coerce
+      .number({ invalid_type_error: "Enter number of trucks" })
+      .int("Number of trucks must be a whole number")
+      .min(1, "At least 1 truck")
+      .max(MAX_TRUCKS, `For more than ${MAX_TRUCKS} trucks please call us`)
+      .optional(),
+  ),
   deliveryAddress: trimmed(300).min(5, "Please enter the delivery address / area"),
   preferredDate: z
     .string()
@@ -38,6 +56,14 @@ export const orderInputSchema = z.object({
   // anti-spam
   website: z.string().max(200).optional(), // honeypot: must stay empty
   startedAt: z.coerce.number().optional(), // ms timestamp when form was rendered
+}).superRefine((v, ctx) => {
+  if (v.orderUnit === "cft" && v.quantityCft === undefined) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["quantityCft"], message: "Enter quantity in CFT" });
+  }
+  if (v.orderUnit === "truck") {
+    if (v.truckSizeCft === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["truckSizeCft"], message: "Choose a truck size" });
+    if (v.truckCount === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["truckCount"], message: "Enter number of trucks" });
+  }
 });
 export type OrderInput = z.input<typeof orderInputSchema>;
 
@@ -78,6 +104,12 @@ export const settingsSchema = z.object({
     .trim()
     .max(300)
     .refine((v) => !v || /^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.me)\//i.test(v), "Enter a Facebook link starting with https://www.facebook.com/"),
+  truckSizes: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((v) => v.split(/[,\s]+/).filter(Boolean).every((p) => /^\d+$/.test(p) && Number(p) >= 10 && Number(p) <= 5000), "Enter truck sizes in CFT as whole numbers between 10 and 5000, separated by commas, e.g. 200, 400, 600")
+    .transform((v) => (v ? parseTruckSizes(v).join(", ") : "")), // empty = use the default sizes
 });
 
 export function zodFieldErrors(err: z.ZodError): Record<string, string> {

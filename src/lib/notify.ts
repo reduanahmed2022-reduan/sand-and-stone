@@ -1,6 +1,7 @@
 import "server-only";
 import type { Order } from "@/db/schema";
 import { formatTaka } from "./format";
+import { quantityText } from "./trucks";
 
 /**
  * Optional email notification for new orders. Disabled unless NOTIFY_EMAIL_TO is set and
@@ -10,13 +11,13 @@ export async function notifyNewOrder(order: Order, siteUrl: string) {
   const to = process.env.NOTIFY_EMAIL_TO?.trim();
   if (!to) return { sent: false, reason: "disabled" };
   const from = process.env.NOTIFY_EMAIL_FROM?.trim() || "Orders <onboarding@resend.dev>";
-  const subject = `New order ${order.orderNumber} — ${order.productName}${order.sizeLabel ? ` ${order.sizeLabel}` : ""}, ${order.quantityCft} CFT`;
+  const subject = `New order ${order.orderNumber} — ${order.productName}${order.sizeLabel ? ` ${order.sizeLabel}` : ""}, ${quantityText(order)}`;
   const lines = [
     `Order: ${order.orderNumber}`,
     `Name: ${order.customerName}`,
     `Phone: ${order.phone}`,
     `Product: ${order.productName}${order.sizeLabel ? ` (${order.sizeLabel})` : ""}`,
-    `Quantity: ${order.quantityCft} CFT`,
+    `Quantity: ${quantityText(order)}`,
     order.estimatedTotal ? `Estimated total: ${formatTaka(order.estimatedTotal)}` : `Price: to be quoted`,
     `Delivery: ${order.deliveryAddress}`,
     order.preferredDate ? `Preferred date: ${order.preferredDate}` : "",

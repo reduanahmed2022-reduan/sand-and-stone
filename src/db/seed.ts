@@ -35,6 +35,7 @@ export const PRODUCTS = [
       { label: '3/4" down', description: "3/4\" and below — roads, base layers and general use" },
       { label: '1/2"', description: "Smaller chips for thin slabs and finer concrete work" },
       { label: "5/10", description: "Mixed grade for foundations and mass concrete" },
+      { label: "16 mili", description: "16 mm stone chips" },
     ],
   },
 ];

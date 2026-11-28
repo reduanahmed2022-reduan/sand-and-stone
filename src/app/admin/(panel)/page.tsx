@@ -1,3 +1,4 @@
+import { quantityText } from "@/lib/trucks";
 import Link from "next/link";
 import { count, desc, gte, sum } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -71,7 +72,7 @@ export default async function Dashboard() {
                   <Link href={`/admin/orders/${o.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-stone-50">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-ink">{o.customerName} <span className="font-mono text-xs font-normal text-stone-500">{o.orderNumber}</span></p>
-                      <p className="truncate text-sm text-stone-500">{o.productName}{o.sizeLabel ? ` ${o.sizeLabel}` : ""} · {formatNumber(o.quantityCft)} CFT · {formatDateTime(o.createdAt)}</p>
+                      <p className="truncate text-sm text-stone-500">{o.productName}{o.sizeLabel ? ` ${o.sizeLabel}` : ""} · {quantityText(o)} · {formatDateTime(o.createdAt)}</p>
                     </div>
                     <StatusBadge status={o.status} />
                   </Link>

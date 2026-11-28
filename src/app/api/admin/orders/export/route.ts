@@ -20,11 +20,11 @@ export async function GET(req: Request) {
   const db = await getDb();
   const rows = await db.select().from(schema.orders).where(buildWhere(parseFilters(sp))).orderBy(desc(schema.orders.createdAt)).limit(50000);
 
-  const header = ["Order number", "Created (Asia/Dhaka)", "Status", "Customer", "Phone", "Product", "Size", "Quantity (CFT)", "Unit price (BDT/CFT)", "Estimated total (BDT)", "Delivery address", "Preferred date", "Customer note", "Internal notes"];
+  const header = ["Order number", "Created (Asia/Dhaka)", "Status", "Customer", "Phone", "Product", "Size", "Quantity (CFT)", "Order by", "Truck size (CFT)", "Trucks", "Unit price (BDT/CFT)", "Estimated total (BDT)", "Delivery address", "Preferred date", "Customer note", "Internal notes"];
   const lines = [header.map(csvCell).join(",")];
   for (const o of rows) {
     const created = new Date(o.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", hour12: false });
-    lines.push([o.orderNumber, created, o.status, o.customerName, o.phone, o.productName, o.sizeLabel, o.quantityCft, o.unitPrice, o.estimatedTotal, o.deliveryAddress, o.preferredDate, o.customerNote, o.internalNotes].map(csvCell).join(","));
+    lines.push([o.orderNumber, created, o.status, o.customerName, o.phone, o.productName, o.sizeLabel, o.quantityCft, o.orderUnit === "truck" ? "Truck" : "CFT", o.truckSizeCft, o.truckCount, o.unitPrice, o.estimatedTotal, o.deliveryAddress, o.preferredDate, o.customerNote, o.internalNotes].map(csvCell).join(","));
   }
   const body = "\uFEFF" + lines.join("\r\n") + "\r\n"; // BOM so Excel shows Bangla correctly
   return new Response(body, {

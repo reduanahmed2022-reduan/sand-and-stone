@@ -10,6 +10,7 @@ const FIELDS: { key: string; label: string; help?: string; type?: "textarea"; pl
   { key: "email", label: "Email (optional)" },
   { key: "address", label: "Address / location" },
   { key: "businessHours", label: "Business hours (optional)", placeholder: "e.g. Sat–Thu, 8am–8pm" },
+  { key: "truckSizes", label: "Truck sizes (CFT)", help: "Truck loads customers can choose when they order by truck, separated by commas. Also used by the calculator. Customers can also type their own size (50–2000 CFT per truck). Leave empty for the default 200, 400, 600, 700.", placeholder: "200, 400, 600, 700" },
   { key: "deliveryAreas", label: "Delivery areas", type: "textarea", help: "One area per line (or comma separated). Leave empty to hide the list.", placeholder: "Area 1\nArea 2\n…" },
 ];
 

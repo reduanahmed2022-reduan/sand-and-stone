@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, formatNumber, formatTaka, STATUS_LABEL } fr
 import { getPublicBusiness } from "@/lib/settings";
 import { toWhatsAppIntl } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
+import { quantityText } from "@/lib/trucks";
 import { Flash, StatusBadge } from "@/components/admin-ui";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 
@@ -21,7 +22,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   if (!o) notFound();
   const biz = await getPublicBusiness();
   const customerWa = toWhatsAppIntl(o.phone);
-  const confirmMsg = `Assalamu Alaikum ${o.customerName}, this is ${biz.displayName}. We received your order ${o.orderNumber} for ${o.quantityCft} CFT ${o.productName}${o.sizeLabel ? ` (${o.sizeLabel})` : ""}. `;
+  const confirmMsg = `Assalamu Alaikum ${o.customerName}, this is ${biz.displayName}. We received your order ${o.orderNumber} for ${quantityText(o)} ${o.productName}${o.sizeLabel ? ` (${o.sizeLabel})` : ""}. `;
 
   const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
     <div className="grid grid-cols-3 gap-3 py-2.5"><dt className="text-sm text-stone-500">{k}</dt><dd className="col-span-2 text-sm font-medium break-words text-ink">{v}</dd></div>
@@ -43,7 +44,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
             <Row k="Customer" v={o.customerName} />
             <Row k="Phone" v={<a href={`tel:${o.phone}`} className="text-brand-700 underline">{o.phone}</a>} />
             <Row k="Product" v={`${o.productName}${o.sizeLabel ? ` — ${o.sizeLabel}` : ""}`} />
-            <Row k="Quantity" v={`${formatNumber(o.quantityCft)} CFT`} />
+            <Row k="Quantity" v={<span data-testid="admin-qty">{quantityText(o)}</span>} />
+            <Row k="Ordered by" v={o.orderUnit === "truck" ? "Truck (truckload)" : "CFT"} />
             <Row k="Price" v={o.unitPrice != null ? `${formatTaka(o.unitPrice)}/CFT · est. ${formatTaka(o.estimatedTotal ?? 0)}` : "Not set at order time (quote by phone)"} />
             <Row k="Delivery address" v={<span className="whitespace-pre-line">{o.deliveryAddress}</span>} />
             <Row k="Preferred date" v={o.preferredDate ? formatDate(o.preferredDate) : "—"} />

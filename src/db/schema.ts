@@ -56,6 +56,10 @@ export const orders = pgTable(
     productName: text("product_name").notNull(),
     sizeLabel: text("size_label"),
     quantityCft: integer("quantity_cft").notNull(),
+    /** "cft" = customer entered CFT; "truck" = ordered by truckload (quantityCft = truckSizeCft × truckCount, computed on server) */
+    orderUnit: text("order_unit").$type<"cft" | "truck">().notNull().default("cft"),
+    truckSizeCft: integer("truck_size_cft"),
+    truckCount: integer("truck_count"),
     unitPrice: integer("unit_price"),
     estimatedTotal: integer("estimated_total"),
     deliveryAddress: text("delivery_address").notNull(),

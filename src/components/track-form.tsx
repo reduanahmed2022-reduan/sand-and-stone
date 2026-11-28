@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import { CheckIcon, SearchIcon } from "./icons";
+import { quantityText } from "@/lib/trucks";
 
 type Status = "new" | "confirmed" | "dispatched" | "delivered" | "cancelled";
 type Tracked = {
-  orderNumber: string; customerFirstName: string; productName: string; sizeLabel: string | null; quantityCft: number;
+  orderNumber: string; customerFirstName: string; productName: string; sizeLabel: string | null; quantityCft: number; orderUnit?: string | null; truckSizeCft?: number | null; truckCount?: number | null;
   estimatedTotal: number | null; preferredDate: string | null; status: Status; createdAt: string; updatedAt: string;
   history: { status: Status; at: string }[];
 };
@@ -71,7 +72,7 @@ export function TrackForm({ initialOrder, phone }: { initialOrder: string; phone
           </div>
           <p className="mt-3 text-stone-700">
             {order.customerFirstName && <>Hi {order.customerFirstName}, </>}
-            <b>{order.productName}{order.sizeLabel ? ` ${order.sizeLabel}` : ""}</b> · {order.quantityCft.toLocaleString("en-IN")} CFT
+            <b>{order.productName}{order.sizeLabel ? ` ${order.sizeLabel}` : ""}</b> · {quantityText(order)}
             {order.preferredDate && <> · preferred {order.preferredDate}</>}
           </p>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { quantityText } from "@/lib/trucks";
 import { ORDER_STATUSES } from "@/db/schema";
 import { listOrders, parseFilters } from "@/lib/admin-orders";
 import { formatDate, formatDateTime, formatNumber, formatTaka, STATUS_LABEL } from "@/lib/format";
@@ -62,7 +63,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     </div>
                     <StatusBadge status={o.status} />
                   </div>
-                  <p className="mt-2 text-sm text-stone-700">{o.productName}{o.sizeLabel ? ` ${o.sizeLabel}` : ""} · <b>{formatNumber(o.quantityCft)} CFT</b></p>
+                  <p className="mt-2 text-sm text-stone-700">{o.productName}{o.sizeLabel ? ` ${o.sizeLabel}` : ""} · <b>{quantityText(o)}</b></p>
                   <p className="truncate text-sm text-stone-500">{o.deliveryAddress}</p>
                   <p className="mt-1 text-xs text-stone-400">{formatDateTime(o.createdAt)} · {o.phone}</p>
                 </Link>
@@ -84,7 +85,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <td className="px-4 py-3"><Link href={`/admin/orders/${o.id}`} className="font-mono text-xs font-semibold text-brand-700 hover:underline">{o.orderNumber}</Link><p className="text-xs text-stone-500">{formatDateTime(o.createdAt)}</p></td>
                     <td className="px-4 py-3"><p className="font-semibold text-ink">{o.customerName}</p><a href={`tel:${o.phone}`} className="text-xs text-stone-500">{o.phone}</a></td>
                     <td className="px-4 py-3">{o.productName}{o.sizeLabel ? <span className="text-stone-500"> {o.sizeLabel}</span> : null}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{formatNumber(o.quantityCft)}</td>
+                    <td className="px-4 py-3 text-right font-semibold">{formatNumber(o.quantityCft)}{o.orderUnit === "truck" && o.truckCount && o.truckSizeCft ? <span className="block text-xs font-normal text-stone-500">{o.truckCount} truck × {o.truckSizeCft}</span> : null}</td>
                     <td className="px-4 py-3 text-right">{o.estimatedTotal != null ? formatTaka(o.estimatedTotal) : <span className="text-stone-400">—</span>}</td>
                     <td className="max-w-[16rem] px-4 py-3"><p className="truncate">{o.deliveryAddress}</p>{o.preferredDate && <p className="text-xs text-stone-500">Wants {formatDate(o.preferredDate)}</p>}</td>
                     <td className="px-4 py-3"><StatusBadge status={o.status} /></td>

@@ -13,7 +13,11 @@ export type DB = PostgresJsDatabase<typeof schema>;
 const g = globalThis as unknown as { __db?: Promise<DB> };
 
 async function create(): Promise<DB> {
-  const url = process.env.DATABASE_URL;
+  // On your own computer (not Vercel, not production) fall back to the local embedded database,
+  // so the site still opens if .env is missing or was not picked up.
+  const url =
+    process.env.DATABASE_URL ||
+    (!process.env.VERCEL && process.env.NODE_ENV !== "production" ? "pglite:./.data/pglite" : undefined);
   if (!url) throw new Error("DATABASE_URL is not set. See .env.example");
 
   if (url.startsWith("pglite:")) {

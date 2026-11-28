@@ -1,8 +1,12 @@
 node_modules
 .next
 .env
-.env.local
+.env.*
+!.env.example
 .data
 *.log
+*.tsbuildinfo
 next-env.d.ts
 .vercel
+.DS_Store
+Thumbs.db

@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "../src/db/schema";
 
 export async function connect() {
-  const appUrl = process.env.DATABASE_URL;
+  const appUrl = process.env.DATABASE_URL || (!process.env.VERCEL ? "pglite:./.data/pglite" : undefined);
   // Local PGlite: always use the same database as the app (ignore DIRECT_URL left over from deploy setup).
   const url = appUrl?.startsWith("pglite:")
     ? appUrl

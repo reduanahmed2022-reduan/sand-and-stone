@@ -5,6 +5,8 @@ import type { Order, OrderStatus } from "@/db/schema";
 import { effectivePrice } from "./catalog";
 import { todayDhakaISO } from "./format";
 import { generateOrderNumber } from "./order-number";
+import { getSettings, getTruckSizesFrom } from "./settings";
+import { CUSTOM_TRUCK_MAX, CUSTOM_TRUCK_MIN, isValidTruckSize } from "./trucks";
 import { orderInputSchema, zodFieldErrors, type OrderInput } from "./validation";
 
 export type CreateOrderResult =
@@ -15,6 +17,10 @@ const MIN_FILL_MS = 2500;
 const MAX_DAYS_AHEAD = 120;
 
 export async function createOrder(raw: OrderInput, ipHash: string | null): Promise<CreateOrderResult> {
+  // Truck orders: the CFT is always computed here from truck size × count — never trusted from the client.
+  if (raw && typeof raw === "object" && (raw as Record<string, unknown>).orderUnit === "truck") {
+    raw = { ...(raw as Record<string, unknown>), quantityCft: undefined } as OrderInput;
+  }
   const parsed = orderInputSchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, status: 400, error: "Please fix the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error) };
@@ -42,6 +48,24 @@ export async function createOrder(raw: OrderInput, ipHash: string | null): Promi
     }
   }
 
+  let quantityCft: number;
+  let truckSizeCft: number | null = null;
+  let truckCount: number | null = null;
+  if (input.orderUnit === "truck") {
+    const allowed = getTruckSizesFrom(await getSettings());
+    if (!isValidTruckSize(input.truckSizeCft!, allowed)) {
+      return { ok: false, status: 400, error: "Please fix the highlighted fields.", fieldErrors: { truckSizeCft: `Truck size must be between ${CUSTOM_TRUCK_MIN} and ${CUSTOM_TRUCK_MAX} CFT` } };
+    }
+    truckSizeCft = input.truckSizeCft!;
+    truckCount = input.truckCount!;
+    quantityCft = truckSizeCft * truckCount;
+    if (quantityCft > 100000) {
+      return { ok: false, status: 400, error: "Please fix the highlighted fields.", fieldErrors: { truckCount: "For very large orders please call us" } };
+    }
+  } else {
+    quantityCft = input.quantityCft!;
+  }
+
   const db = await getDb();
   const product = await db.query.products.findFirst({
     where: and(eq(schema.products.id, input.productId), eq(schema.products.enabled, true)),
@@ -60,7 +84,7 @@ export async function createOrder(raw: OrderInput, ipHash: string | null): Promi
   }
 
   const unitPrice = effectivePrice(product, size);
-  const estimatedTotal = unitPrice != null ? unitPrice * input.quantityCft : null;
+  const estimatedTotal = unitPrice != null ? unitPrice * quantityCft : null;
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const orderNumber = generateOrderNumber();
@@ -76,7 +100,10 @@ export async function createOrder(raw: OrderInput, ipHash: string | null): Promi
             sizeId: size?.id ?? null,
             productName: product.name,
             sizeLabel: size?.label ?? null,
-            quantityCft: input.quantityCft,
+            quantityCft,
+            orderUnit: input.orderUnit,
+            truckSizeCft,
+            truckCount,
             unitPrice,
             estimatedTotal,
             deliveryAddress: input.deliveryAddress,
@@ -114,6 +141,9 @@ export async function findOrderForTracking(orderNumber: string, phone: string) {
     productName: o.productName,
     sizeLabel: o.sizeLabel,
     quantityCft: o.quantityCft,
+    orderUnit: o.orderUnit,
+    truckSizeCft: o.truckSizeCft,
+    truckCount: o.truckCount,
     estimatedTotal: o.estimatedTotal,
     preferredDate: o.preferredDate,
     status: o.status as OrderStatus,

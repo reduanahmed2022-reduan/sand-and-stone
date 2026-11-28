@@ -118,11 +118,15 @@ Email kaj na korleo order kokhono harabe na — admin panel e shob somoy thakbe.
 
 | Somossa | Somadhan |
 |---|---|
+| Deploy fail, "✗ ERROR: ..." / "Deploy stopped" | Build log e je line ta `✗ ERROR` dekhabe, oita bole dey kon setting vul/missing. Thik kore **Redeploy** korun |
 | Deploy fail, "DATABASE_URL is not set" | Environment Variables e `DATABASE_URL` thik moto dewa ache kina dekhun |
 | Deploy fail, database connect hocche na | Link e `[YOUR-PASSWORD]` er jaygay asol password boshiyechen kina; `DIRECT_URL` e **Session pooler** (5432) link dien |
 | Website e "server problem" | `SESSION_SECRET` 32+ okkhor kina dekhun |
+| Database connect hocche na, link e `db.xxxx.supabase.co` | Oi "Direct connection" Vercel e kaj kore na. Supabase → Connect → **Transaction pooler** (…pooler.supabase.com:6543) link din |
 | Admin e login hoy na | `ADMIN_PASSWORD` thik ache kina; 5 bar vul dile 15 minute opekkha korun |
 | Password bodlate chan | Vercel e `ADMIN_PASSWORD` change → Redeploy (shob purono login automatic logout hobe) |
 | Price/setting change website e dekhacche na | Page refresh korun — change shathe shathe live hoy, rebuild lage na |
+
+**Truck size bodlate:** Admin → Settings → **Truck sizes (CFT)** e likhun, jemon `200, 400, 600, 700`. Customer chaile "Other size" e nijer truck er CFT (50–2000) likhte pare.
 
 **Free plan limit:** Supabase free project 1 shoptaho kono activity na thakle "pause" hote pare — dashboard e giye **Restore** dilei chalu hoy. Niyomito order ashle eta hoy na. Business boro hole paid plan nite paren.

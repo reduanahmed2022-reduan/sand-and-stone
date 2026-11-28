@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getCatalog, effectivePrice } from "@/lib/catalog";
 import { getPublicBusiness } from "@/lib/settings";
 import { todayDhakaISO } from "@/lib/format";
+import { isValidTruckSize } from "@/lib/trucks";
 import { OrderForm, type FormProduct } from "@/components/order-form";
 
 export const metadata: Metadata = {
@@ -22,6 +23,12 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
   }));
   const qty = typeof sp.qty === "string" && /^\d{1,6}$/.test(sp.qty) ? sp.qty : "";
   const product = typeof sp.product === "string" && products.some((p) => p.id === sp.product) ? sp.product : "";
+  const size = typeof sp.size === "string" && products.find((p) => p.id === product)?.sizes.some((s) => s.id === sp.size) ? sp.size : "";
+  const truckSizes = biz.truckSizesCft;
+  const mode = sp.mode === "truck" ? "truck" : "cft";
+  const truckNum = typeof sp.truck === "string" && /^\d{1,4}$/.test(sp.truck) ? Number(sp.truck) : NaN;
+  const truck = isValidTruckSize(truckNum, truckSizes) ? truckNum : (truckSizes[Math.floor((truckSizes.length - 1) / 2)] ?? 0);
+  const trucks = typeof sp.trucks === "string" && /^\d{1,2}$/.test(sp.trucks) && Number(sp.trucks) >= 1 && Number(sp.trucks) <= 50 ? sp.trucks : "1";
 
   return (
     <div className="container-x py-10 sm:py-14">
@@ -35,7 +42,7 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
           {products.length === 0 ? (
             <div className="card p-6 text-stone-700">Online ordering is temporarily unavailable. Please call or WhatsApp us.</div>
           ) : (
-            <OrderForm products={products} whatsappIntl={biz.whatsappIntl} businessName={biz.displayName} minDate={todayDhakaISO()} initialQty={qty} initialProduct={product} />
+            <OrderForm products={products} whatsappIntl={biz.whatsappIntl} businessName={biz.displayName} minDate={todayDhakaISO()} initialQty={qty} initialProduct={product} initialSize={size} truckSizes={truckSizes} initialMode={mode} initialTruck={truck} initialTrucks={trucks} />
           )}
         </div>
       </div>

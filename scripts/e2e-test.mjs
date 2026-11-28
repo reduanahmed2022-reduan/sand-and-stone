@@ -57,6 +57,9 @@ async function main() {
   check("home: 'Call for price' shown (no prices yet)", home.text.includes("Call for price"));
   check("home: OG + description meta", home.text.includes('property="og:title"') && home.text.includes('name="description"'));
   check("home: LocalBusiness JSON-LD", home.text.includes('"@type":"LocalBusiness"'));
+  check("home: 'Order by truck' buttons", home.text.includes("Order by truck") && home.text.includes("mode=truck"));
+  check("home: header/hero/footer 'Track order' links", (home.text.match(/href="\/track"/g) || []).length >= 3 && home.text.includes("অর্ডার ট্র্যাক"));
+  check("home: truck sizes 200/400/600/700 in calculator", ["~200 CFT truck", "~400 CFT truck", "~600 CFT truck", "~700 CFT truck"].every((t) => home.text.includes(t)));
   check("security headers", home.headers.get("x-frame-options") === "DENY" && home.headers.get("x-content-type-options") === "nosniff" && !home.headers.get("x-powered-by"));
   const robots = await req("/robots.txt");
   check("robots.txt disallows /admin", robots.status === 200 && robots.text.includes("Disallow: /admin"));
@@ -71,7 +74,7 @@ async function main() {
   let cat = await catalog();
   const sand = findP(cat, "River Sand"), stone = findP(cat, "Stone");
   check("catalog: River Sand grades in order", JSON.stringify(sand.sizes.map((s) => s.label)) === JSON.stringify(["Plaster Sand", ...["2","2.1","2.2","2.3","2.4","2.5","2.6","2.7"].map((g) => `Selection Sand – ${g}`)]), sand.sizes.map((s) => s.label));
-  check("catalog: Stone sizes in order 3/4\", 3/4\" down, 1/2\", 5/10", JSON.stringify(stone.sizes.map((s) => s.label)) === JSON.stringify(['3/4"', '3/4" down', '1/2"', "5/10"]), stone.sizes.map((s) => s.label));
+  check("catalog: Stone sizes in order 3/4\", 3/4\" down, 1/2\", 5/10", JSON.stringify(stone.sizes.map((s) => s.label)) === JSON.stringify(['3/4"', '3/4" down', '1/2"', "5/10", "16 mili"]), stone.sizes.map((s) => s.label));
   check("catalog: all prices empty initially", [...sand.sizes, ...stone.sizes].every((s) => s.pricePerCft === null));
   const stone34 = stone.sizes[0], plaster = sand.sizes[0];
 
@@ -218,9 +221,42 @@ async function main() {
   check("hidden product removed from site", !findP(cat, "Stone"));
   r = await adminPost("/api/admin/products", { action: "update_product", productId: stone.id, name: "Stone", nameBn: "পাথর", description: "Crushed stone chips in standard sizes for RCC casting, roads and foundations.", enabled: "on" });
   cat = await catalog();
-  check("re-enable product", !!findP(cat, "Stone") && findP(cat, "Stone").sizes.length === 4, findP(cat, "Stone"));
+  check("re-enable product", !!findP(cat, "Stone") && findP(cat, "Stone").sizes.length === 5, findP(cat, "Stone"));
   r = await adminPost("/api/admin/products", { action: "create_product", name: "" });
   check("product without name rejected", loc(r).includes("required"), loc(r));
+
+  // ---------- Truck orders ----------
+  console.log("Truck orders");
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: stone.id, sizeId: stone34.id, orderUnit: "truck", truckSizeCft: 400, truckCount: 2, quantityCft: undefined, customerName: "Truck Buyer", phone: "01722222222" }) });
+  const ot = r.data?.order;
+  check("truck order: 2 × 400 → 800 CFT computed on server", r.status === 201 && ot?.quantityCft === 800 && ot?.orderUnit === "truck" && ot?.truckSizeCft === 400 && ot?.truckCount === 2, r.data);
+  check("truck order: estimate uses per-size price (170 × 800)", ot?.estimatedTotal === 136000, ot);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: stone.id, sizeId: stone34.id, orderUnit: "truck", truckSizeCft: 600, truckCount: 1, quantityCft: 99999, customerName: "Tamper Buyer", phone: "01733333333" }) });
+  check("truck order: tampered quantityCft ignored (600 × 1 = 600)", r.status === 201 && r.data?.order?.quantityCft === 600, r.data);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: stone.id, sizeId: stone34.id, orderUnit: "truck", truckSizeCft: 700, truckCount: 1, quantityCft: undefined, customerName: "Seven Buyer", phone: "01744444444" }) });
+  check("truck order: 700 CFT preset accepted", r.status === 201 && r.data?.order?.quantityCft === 700, r.data);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: sand.id, sizeId: plaster.id, orderUnit: "truck", truckSizeCft: 900, truckCount: 2, quantityCft: undefined, customerName: "Custom Truck", phone: "01755555555" }) });
+  const oc = r.data?.order;
+  check("truck order: custom 900 CFT × 2 = 1800", r.status === 201 && oc?.quantityCft === 1800 && oc?.truckSizeCft === 900, r.data);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: sand.id, sizeId: plaster.id, orderUnit: "truck", truckSizeCft: 2500, truckCount: 1, quantityCft: undefined, phone: "01766666666" }) });
+  check("truck order: custom size above 2000 CFT rejected", r.status === 400 && r.data?.fieldErrors?.truckSizeCft, r.data);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: sand.id, sizeId: plaster.id, orderUnit: "truck", truckSizeCft: 20, truckCount: 1, quantityCft: undefined, phone: "01766666666" }) });
+  check("truck order: custom size below 50 CFT rejected", r.status === 400 && r.data?.fieldErrors?.truckSizeCft, r.data);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: sand.id, sizeId: plaster.id, orderUnit: "truck", truckSizeCft: 400, truckCount: 51, quantityCft: undefined, phone: "01766666666" }) });
+  check("truck order: more than 50 trucks rejected", r.status === 400 && r.data?.fieldErrors?.truckCount, r.data);
+  r = await req("/api/orders", { method: "POST", json: orderBody({ productId: sand.id, sizeId: plaster.id, orderUnit: "truck", quantityCft: 500, phone: "01766666666" }) });
+  check("truck order: missing truck size/count rejected", r.status === 400 && r.data?.fieldErrors?.truckSizeCft && r.data?.fieldErrors?.truckCount, r.data);
+  r = await req("/api/track", { method: "POST", json: { orderNumber: ot.orderNumber, phone: "01722222222" } });
+  check("tracking shows truck info", r.status === 200 && r.data?.order?.truckCount === 2 && r.data?.order?.truckSizeCft === 400 && r.data?.order?.quantityCft === 800, r.data);
+  r = await req(`/admin/orders?q=01722222222`, { auth: true });
+  check("admin list shows truck info", r.text.includes(ot.orderNumber) && r.text.includes("2 truck × 400"), r.status);
+  const tid = (r.text.match(/\/admin\/orders\/([0-9a-f-]{36})/) || [])[1];
+  r = await req(`/admin/orders/${tid}`, { auth: true });
+  check("admin detail shows '2 truck × 400 CFT = 800 CFT'", r.status === 200 && r.text.includes("2 truck × 400 CFT = 800 CFT") && r.text.includes("Truck (truckload)"));
+  r = await req("/api/admin/orders/export", { auth: true });
+  check("CSV has truck columns", r.text.includes("Truck size (CFT)") && new RegExp(`${ot.orderNumber}[^\\n]*,800,Truck,400,2,`).test(r.text), r.text.split("\n").find((l) => l.includes(ot.orderNumber)));
+  r = await req("/order?mode=truck&truck=900&trucks=3");
+  check("/order?mode=truck prefills truck mode + custom size", r.status === 200 && r.text.includes("Number of trucks") && r.text.includes('value="900"'));
 
   // ---------- Orders admin ----------
   console.log("Orders admin");
@@ -264,6 +300,11 @@ async function main() {
   check("settings saved", loc(r).includes("Settings saved"), loc(r));
   r = await req("/");
   check("business name + delivery areas live on site", r.text.includes("Test Traders") && r.text.includes("Area Two"));
+  r = await adminPost("/api/admin/settings", { ...baseSettings, truckSizes: "250, 1000" });
+  r = await req("/");
+  check("truck sizes editable in admin settings", r.text.includes("~1,000 CFT truck") && !r.text.includes("~700 CFT truck"));
+  r = await adminPost("/api/admin/settings", { ...baseSettings, truckSizes: "abc" });
+  check("invalid truck sizes rejected", loc(r).includes("truckSizes"), loc(r));
   r = await adminPost("/api/admin/settings", { ...baseSettings, whatsapp: "12345" });
   check("invalid WhatsApp number rejected", loc(r).includes("valid Bangladeshi"), loc(r));
   r = await adminPost("/api/admin/settings", { ...baseSettings, facebookUrl: "javascript:alert(1)" });

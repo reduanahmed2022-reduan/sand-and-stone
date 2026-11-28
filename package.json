@@ -2,6 +2,9 @@
   "name": "bhulaganj-stone-sand",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.12.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,7 +16,8 @@
     "test:e2e": "node scripts/e2e-test.mjs",
     "hash-password": "tsx scripts/hash-password.ts",
     "db:setup": "npm run db:migrate && npm run db:seed",
-    "vercel-build": "npm run db:migrate && npm run db:seed && next build"
+    "vercel-build": "tsx scripts/check-env.ts && npm run db:migrate && npm run db:seed && next build",
+    "check-env": "tsx scripts/check-env.ts --force"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

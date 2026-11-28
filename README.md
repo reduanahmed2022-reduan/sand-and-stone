@@ -13,7 +13,8 @@ Deploy target: **Vercel (free) + Supabase or Neon (free)**. 👉 Owner's step-by
 **Public site** (mobile-first, no images to download → fast)
 - Hero, products with a **per-size price list** (size → ৳/CFT, or "Call for price" when empty)
 - River Sand grades: Plaster Sand, Selection Sand – 2, 2.1 … 2.7 · Stone: 3/4", 3/4" down, 1/2", 5/10 (all editable in admin)
-- CFT calculator (L × W × depth, +5% wastage, approx. truckloads) → "Order X CFT" button
+- CFT calculator (L × W × depth, +5% wastage, approx. truckloads) → "Order X CFT" / "Order N trucks" buttons
+- Order by CFT **or by truck**: preset truck sizes (Admin → Settings, default ~200/400/600/700 CFT) or a custom size 50–2000 CFT per truck, 1–50 trucks; total CFT is always recomputed on the server
 - How-to-order steps, delivery areas (from settings), contact: call, WhatsApp, Facebook
 - Floating WhatsApp button, professional multi-column footer with "strata" band
 - SEO: per-page titles/descriptions, Open Graph + generated OG image, JSON-LD LocalBusiness, `sitemap.xml`, `robots.txt`, canonical URLs
@@ -67,7 +68,8 @@ Migrations (`./drizzle`) and the schema (`src/db/schema.ts`) are the same for bo
 | Script | What it does |
 |---|---|
 | `npm run dev` / `build` / `start` | Next.js |
-| `npm run vercel-build` | Used by Vercel: migrate → seed → build |
+| `npm run vercel-build` | Used by Vercel: env check → migrate → seed → build |
+| `npm run check-env` | Check production env vars locally (never prints values) |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Insert default products/sizes/settings (idempotent; never overwrites owner edits) |
 | `npm run db:setup` | migrate + seed |

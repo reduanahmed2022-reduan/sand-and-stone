@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getDb, schema } from "@/db";
 import { toWhatsAppIntl } from "./phone";
+import { DEFAULT_TRUCK_SIZES, parseTruckSizes } from "./trucks";
 
 export const SETTING_KEYS = [
   "businessName",
@@ -13,6 +14,7 @@ export const SETTING_KEYS = [
   "deliveryAreas",
   "businessHours",
   "facebookUrl",
+  "truckSizes",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type Settings = Record<SettingKey, string>;
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   deliveryAreas: "",
   businessHours: "",
   facebookUrl: "https://www.facebook.com/share/1cAFMxz3YY/",
+  truckSizes: DEFAULT_TRUCK_SIZES,
 };
 
 /** Shown publicly while the owner hasn't entered a business name yet (a description, not a made-up name). */
@@ -53,6 +56,7 @@ export async function getPublicBusiness() {
     hasName: Boolean(s.businessName.trim()),
     whatsappIntl: toWhatsAppIntl(s.whatsapp) ?? toWhatsAppIntl(s.phone) ?? "",
     areas,
+    truckSizesCft: getTruckSizesFrom(s),
   };
 }
 export type PublicBusiness = Awaited<ReturnType<typeof getPublicBusiness>>;
@@ -66,4 +70,10 @@ export async function saveSettings(values: Partial<Settings>) {
       .values({ key, value })
       .onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
+}
+
+/** Truck sizes in CFT from settings; falls back to the defaults if the saved value is empty/invalid. */
+export function getTruckSizesFrom(s: Settings): number[] {
+  const sizes = parseTruckSizes(s.truckSizes);
+  return sizes.length ? sizes : parseTruckSizes(DEFAULT_TRUCK_SIZES);
 }

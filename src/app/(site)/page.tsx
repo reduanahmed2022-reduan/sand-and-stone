@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getCatalog, fromPrice, effectivePrice } from "@/lib/catalog";
 import { getPublicBusiness } from "@/lib/settings";
@@ -6,13 +7,68 @@ import { prettyPhone } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
 import { getSiteUrl } from "@/lib/site";
 import { CftCalculator } from "@/components/cft-calculator";
-import {
-  ArrowRightIcon, CalculatorIcon, CheckIcon, ClockIcon, FacebookIcon, MapPinIcon, PhoneIcon, ScaleIcon, ShieldIcon, TruckIcon, WhatsAppIcon,
-} from "@/components/icons";
+import { mapsHref, ORDER_WA_TEXT, telHref } from "@/components/site-chrome";
+import { FacebookIcon, MapPinIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons";
+
+import heroImg from "../../../public/images/hero-yard-stone.webp";
+import productSandImg from "../../../public/images/product-sand.webp";
+import productStoneImg from "../../../public/images/product-stone.webp";
+import sampleStone34a from "../../../public/images/sample-stone-3-4-a.webp";
+import sampleStone34b from "../../../public/images/sample-stone-3-4-b.webp";
+import sampleStone12 from "../../../public/images/sample-stone-1-2.webp";
+import sampleStone16 from "../../../public/images/sample-stone-16mm.webp";
+import sampleSand1 from "../../../public/images/sample-sand-1.webp";
+import sampleSand2 from "../../../public/images/sample-sand-2.webp";
+import sampleSand3 from "../../../public/images/sample-sand-3.webp";
+
+/** Photos for the two starting products (matched by their fixed slug). Products added later in admin show a coloured band instead. */
+const PRODUCT_PHOTOS: Record<string, { src: typeof heroImg; alt: string }> = {
+  "river-sand": { src: productSandImg, alt: "A handful of river sand from our Bhulaganj yard" },
+  stone: { src: productStoneImg, alt: "Stone chips in hand at our Bhulaganj yard" },
+};
+
+/**
+ * "Our samples" section — real photos from the yard.
+ *
+ * TO CHANGE A PHOTO'S LABEL: edit `label` below. If `label` exactly matches a size name
+ * in Admin → Products (e.g. 'Selection Sand – 2.4'), the "Order this size" button
+ * pre-selects that size on the order form; otherwise it just pre-selects the product.
+ * `productSlug` is "stone" or "river-sand" (the two starting products).
+ *
+ * Stone sizes confirmed by the owner (2026-11-28). Sand grades NOT yet confirmed —
+ * the three sand photos are labelled plain "River Sand" until he says which grade each is.
+ */
+const SAMPLES: { group: "stone" | "sand"; productSlug: string; label: string; src: typeof heroImg; alt: string }[] = [
+  { group: "stone", productSlug: "stone", label: '3/4"', src: sampleStone34a, alt: '3/4" stone chips in hand at our Bhulaganj yard' },
+  { group: "stone", productSlug: "stone", label: '3/4"', src: sampleStone34b, alt: '3/4" stone chips stockpiled at our Bhulaganj yard' },
+  { group: "stone", productSlug: "stone", label: '1/2"', src: sampleStone12, alt: '1/2" stone chips stockpiled at our Bhulaganj yard' },
+  { group: "stone", productSlug: "stone", label: "16 mili", src: sampleStone16, alt: "16 mili stone chips in hand at our Bhulaganj yard" },
+  { group: "sand", productSlug: "river-sand", label: "River Sand", src: sampleSand1, alt: "A handful of river sand from our Bhulaganj yard" },
+  { group: "sand", productSlug: "river-sand", label: "River Sand", src: sampleSand2, alt: "River sand in hand at our Bhulaganj yard" },
+  { group: "sand", productSlug: "river-sand", label: "River Sand", src: sampleSand3, alt: "A sample of river sand in a glass bowl, from our Bhulaganj yard" },
+];
+
 
 export default async function HomePage() {
   const [biz, catalog] = await Promise.all([getPublicBusiness(), getCatalog()]);
-  const priceWa = waLink(biz.whatsappIntl, "Assalamu Alaikum, I want to know today's price of sand/stone.");
+  const orderWa = biz.whatsappIntl ? waLink(biz.whatsappIntl, ORDER_WA_TEXT) : "";
+  const waLabel = prettyPhone(biz.whatsapp || biz.phone);
+  const address = biz.address || "Bhulaganj, Sylhet, Bangladesh";
+  const norm = (x: string) => x.toLowerCase().replace(/[–—-]/g, "-").replace(/\s+/g, " ").trim();
+  const sampleHref = (slug: string, label: string) => {
+    const p = catalog.find((c) => c.slug === slug);
+    if (!p) return "/order";
+    const size = p.sizes.find((z) => norm(z.label) === norm(label));
+    return size ? `/order?product=${p.id}&size=${size.id}` : `/order?product=${p.id}`;
+  };
+  const sampleHasSize = (slug: string, label: string) => {
+    const p = catalog.find((c) => c.slug === slug);
+    return !!p?.sizes.some((z) => norm(z.label) === norm(label));
+  };
+  const sampleGroups = [
+    { key: "stone" as const, title: "Stone", bn: "পাথর" },
+    { key: "sand" as const, title: "River Sand", bn: "নদীর বালু" },
+  ].filter((g) => SAMPLES.some((x) => x.group === g.key));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -20,6 +76,7 @@ export default async function HomePage() {
     name: biz.displayName,
     description: biz.tagline,
     url: getSiteUrl(),
+    image: `${getSiteUrl()}/images/hero-yard-stone.webp`,
     telephone: biz.phone ? `+88${biz.phone}` : undefined,
     address: { "@type": "PostalAddress", addressLocality: "Bhulaganj", addressRegion: "Sylhet", addressCountry: "BD" },
     sameAs: biz.facebookUrl ? [biz.facebookUrl] : undefined,
@@ -31,209 +88,198 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       {/* HERO */}
-      <section className="relative overflow-hidden bg-stone-900 text-white">
-        <div aria-hidden className="absolute inset-0 opacity-[0.18]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fbbf24 1px, transparent 0)", backgroundSize: "22px 22px" }} />
-        <div aria-hidden className="absolute -right-32 -bottom-40 h-[28rem] w-[28rem] rounded-full bg-brand-500/30 blur-3xl" />
-        <div className="container-x relative grid gap-10 py-16 sm:py-24 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-200 ring-1 ring-white/15">
-              <MapPinIcon className="h-3.5 w-3.5" /> Bhulaganj, Sylhet · ভোলাগঞ্জ, সিলেট
-            </p>
-            <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              River sand &amp; stone,<br className="hidden sm:block" /> <span className="text-brand-400">direct from Bhulaganj.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-stone-300">
-              Quality নদীর বালু ও পাথর for homes, buildings and roads. Order online in 2 minutes, get a confirmed price by phone, and track your delivery.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/order" className="btn-primary text-base">Place an order <ArrowRightIcon className="h-4 w-4" /></Link>
-              {biz.whatsappIntl && (
-                <a href={priceWa} target="_blank" rel="noopener noreferrer" className="btn-wa text-base"><WhatsAppIcon /> Ask today&apos;s price</a>
-              )}
-            </div>
-            <ul className="mt-8 grid max-w-xl grid-cols-1 gap-2 text-sm text-stone-300 sm:grid-cols-3">
-              {["Measured in CFT", "Truckload delivery", "Online order tracking"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><CheckIcon className="h-4 w-4 text-brand-400" /> {t}</li>
-              ))}
-            </ul>
+      <section className="bs-hero" aria-label="Introduction">
+        <Image src={heroImg} alt="Stone chips stockpiled at our Bhulaganj yard" fill priority sizes="100vw" placeholder="blur" className="bs-hero-img" />
+        <div className="bs-wrap bs-hero-content">
+          <span className="bs-hero-loc"><MapPinIcon className="h-4 w-4" /> {address}</span>
+          <h1>River sand &amp; stone, by the truckload</h1>
+          <p>River sand and stone from Bhulaganj — the heart of Bangladesh&apos;s stone country — measured by the CFT. Order online, get today&apos;s price confirmed by phone, and track your delivery.</p>
+          <div className="bs-hero-actions">
+            <Link href="/order" className="bs-btn bs-btn-accent">Place an order</Link>
+            {orderWa && (
+              <a href={orderWa} target="_blank" rel="noopener noreferrer" className="bs-btn bs-btn-wa"><WhatsAppIcon className="h-5 w-5" /> WhatsApp: {waLabel}</a>
+            )}
+            <Link href="/track" className="bs-btn bs-btn-ghost">Track order · অর্ডার ট্র্যাক</Link>
+            <a href="#calculator" className="bs-btn bs-btn-ghost">Estimate your load</a>
           </div>
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
-              <p className="text-sm font-semibold text-stone-300">What we supply</p>
-              <ul className="mt-4 space-y-3">
-                {catalog.map((p) => (
-                  <li key={p.id} className="rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="font-bold text-white">{p.name} {p.nameBn && <span className="font-normal text-stone-400">· {p.nameBn}</span>}</p>
+        </div>
+      </section>
+
+      {/* FACT STRIP */}
+      <div className="bs-facts">
+        <div className="bs-wrap">
+          <div className="bs-fact"><b>Source</b><span>Bhulaganj, Sylhet</span></div>
+          <div className="bs-fact"><b>Sold by</b><span>CFT and full truckload</span></div>
+          <div className="bs-fact"><b>Order</b><span>Online, by phone or WhatsApp</span></div>
+          <div className="bs-fact"><b>Track</b><span>Every order gets a number</span></div>
+        </div>
+      </div>
+
+      {/* SAMPLES */}
+      <section id="samples" className="bs-section">
+        <div className="bs-wrap">
+          <div className="bs-sec-head">
+            <h2>Our samples · আমাদের মাল</h2>
+            <p>Real photos from our yard in Bhulaganj, Sylhet. Pick the size you need and order it directly.</p>
+          </div>
+          {sampleGroups.map((g) => (
+            <div key={g.key} className="bs-samples-group">
+              <h3 className="bs-samples-title">{g.title} <small>· {g.bn}</small></h3>
+              <ul className="bs-samples">
+                {SAMPLES.filter((x) => x.group === g.key).map((x, i) => (
+                  <li key={`${g.key}-${i}`} className="bs-sample">
+                    <div className="bs-sample-img">
+                      <Image src={x.src} alt={x.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1080px) 33vw, 270px" placeholder="blur" />
+                      <span className="bs-sample-badge">{x.label}</span>
                     </div>
-                    {p.sizes.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {p.sizes.map((s) => <span key={s.id} className="rounded-md bg-brand-500/20 px-2 py-0.5 text-xs font-semibold text-brand-200">{s.label}</span>)}
-                      </div>
-                    )}
+                    <Link href={sampleHref(x.productSlug, x.label)} className="bs-sample-order">{sampleHasSize(x.productSlug, x.label) ? "Order this size →" : "Order →"}</Link>
                   </li>
                 ))}
               </ul>
-              {biz.phone && (
-                <a href={`tel:${biz.phone}`} className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-bold text-ink hover:bg-stone-100">
-                  <PhoneIcon className="h-4 w-4" /> Call {prettyPhone(biz.phone)}
-                </a>
-              )}
             </div>
-          </div>
+          ))}
         </div>
       </section>
 
       {/* PRODUCTS */}
-      <section id="products" className="container-x scroll-mt-20 py-20">
-        <p className="eyebrow">Products &amp; sizes</p>
-        <h2 className="section-title">Sand and stone for every job</h2>
-        <p className="mt-3 max-w-2xl text-stone-600">Prices change with the market, so we confirm today&apos;s rate when you order. Sold by the CFT (cubic foot).</p>
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {catalog.map((p) => {
-            const from = fromPrice(p);
-            return (
-              <article key={p.id} className="card flex flex-col p-6 sm:p-8">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="text-2xl font-extrabold text-ink">{p.name}</h3>
-                    {p.nameBn && <p className="text-stone-500">{p.nameBn}</p>}
-                  </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ring-1 ${from != null ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-brand-50 text-brand-700 ring-brand-200"}`}>
-                    {from != null ? `from ${formatTaka(from)}/CFT` : "Call for today's price"}
-                  </span>
-                </div>
-                <p className="mt-4 text-stone-600">{p.description}</p>
-                {p.sizes.length > 0 && (
-                  <ul className="mt-6 divide-y divide-stone-100 rounded-xl border border-stone-200">
-                    {p.sizes.map((s) => {
-                      const price = effectivePrice(p, s);
-                      return (
-                        <li key={s.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                          <div className="min-w-0">
-                            <p className="font-bold text-ink">{s.label}</p>
-                            {s.description && <p className="text-sm text-stone-500">{s.description}</p>}
-                          </div>
-                          <p className="shrink-0 text-sm font-semibold text-stone-700">{price != null ? `${formatTaka(price)}/CFT` : "Call for price"}</p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {p.sizes.length === 0 && p.pricePerCft != null && (
-                  <p className="mt-6 text-lg font-bold text-ink">{formatTaka(p.pricePerCft)} <span className="text-sm font-medium text-stone-500">per CFT</span></p>
-                )}
-                <div className="mt-auto flex flex-wrap gap-3 pt-6">
-                  <Link href={`/order?product=${p.id}`} className="btn-dark">Order {p.name}</Link>
-                  {biz.whatsappIntl && (
-                    <a href={waLink(biz.whatsappIntl, `Assalamu Alaikum, what is today's price of ${p.name}?`)} target="_blank" rel="noopener noreferrer" className="btn-outline">
-                      <WhatsAppIcon className="h-4 w-4 text-[#25D366]" /> Ask price
-                    </a>
+      <section id="products" className="bs-section">
+        <div className="bs-wrap">
+          <div className="bs-sec-head">
+            <h2>What we supply</h2>
+            <p>Clean river sand and hard, well-graded stone. Every grade and size has its own price per CFT — tell us the job and we will help you pick the right one.</p>
+          </div>
+          <div className="bs-products">
+            {catalog.map((p, i) => {
+              const from = fromPrice(p);
+              const photo = PRODUCT_PHOTOS[p.slug];
+              return (
+                <article key={p.id} className="bs-product">
+                  {photo ? (
+                    <div className="bs-product-img">
+                      <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 820px) 100vw, 540px" placeholder="blur" priority={i === 0} />
+                    </div>
+                  ) : (
+                    <div className="bs-product-noimg" aria-hidden="true" />
                   )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* WHY US */}
-      <section className="border-y border-stone-200 bg-white py-20">
-        <div className="container-x">
-          <p className="eyebrow">Why order from us</p>
-          <h2 className="section-title">Straightforward, honest supply</h2>
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: MapPinIcon, t: "From the source", d: "Based in Bhulaganj, Sylhet — one of Bangladesh's best-known stone areas." },
-              { icon: ScaleIcon, t: "Fair measurement", d: "Everything is measured and billed in CFT, so you know exactly what you get." },
-              { icon: TruckIcon, t: "Truckload delivery", d: "We arrange delivery to your site. Tell us your address when ordering." },
-              { icon: ShieldIcon, t: "Clear confirmation", d: "Every order gets a number. We call to confirm the price before dispatch." },
-            ].map(({ icon: Icon, t, d }) => (
-              <div key={t} className="rounded-2xl bg-stone-50 p-6 ring-1 ring-stone-200">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-100 text-brand-700"><Icon className="h-6 w-6" /></span>
-                <h3 className="mt-4 font-bold text-ink">{t}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-stone-600">{d}</p>
-              </div>
-            ))}
+                  <div className="bs-product-body">
+                    <h3>{p.name}{p.nameBn && <small>· {p.nameBn}</small>}</h3>
+                    {p.description && <p>{p.description}</p>}
+                    {p.sizes.length > 0 && (
+                      <ul className="bs-spec-list" aria-label={`${p.name} sizes and prices`}>
+                        {p.sizes.map((s) => {
+                          const price = effectivePrice(p, s);
+                          return (
+                            <li key={s.id}>
+                              <span className="bs-spec-main"><b>{s.label}</b>{s.description && <small>{s.description}</small>}</span>
+                              <span className={`bs-spec-price${price == null ? " is-call" : ""}`}>{price != null ? `${formatTaka(price)}/CFT` : "Call for price"}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {p.sizes.length === 0 && (
+                      <p className="text-lg font-bold text-ink">{p.pricePerCft != null ? `${formatTaka(p.pricePerCft)}/CFT` : "Call for price"}</p>
+                    )}
+                    <div className="bs-product-foot">
+                      <span className="bs-price-note">
+                        {from != null ? `From ${formatTaka(from)}/CFT` : "Contact for today's price"}
+                        <small>{from != null ? "Delivery charge confirmed by phone" : "Rates change with the market — ask for the latest"}</small>
+                      </span>
+                      <span className="bs-product-actions">
+                        <Link href={`/order?product=${p.id}`} className="bs-btn bs-btn-accent bs-btn-small">Order {p.name}</Link>
+                        <Link href={`/order?product=${p.id}&mode=truck`} className="bs-btn bs-btn-outline bs-btn-small">Order by truck</Link>
+                        {biz.whatsappIntl && (
+                          <a href={waLink(biz.whatsappIntl, `Assalamu Alaikum, what is today's price of ${p.name}?`)} target="_blank" rel="noopener noreferrer" className="bs-btn bs-btn-outline bs-btn-small">Ask price</a>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* CALCULATOR */}
-      <section id="calculator" className="container-x scroll-mt-20 py-20">
-        <p className="eyebrow inline-flex items-center gap-1.5"><CalculatorIcon className="h-4 w-4" /> CFT calculator</p>
-        <h2 className="section-title">How much do you need?</h2>
-        <p className="mt-3 max-w-2xl text-stone-600">Enter the area and thickness. We add 5% for wastage and estimate the number of truckloads.</p>
-        <div className="mt-10"><CftCalculator /></div>
+      <section id="calculator" className="bs-section">
+        <div className="bs-wrap">
+          <div className="bs-sec-head">
+            <h2>How much do you need?</h2>
+            <p>Enter the size of your slab, foundation or filling area and this estimator works out the volume in CFT — the unit sand and stone are sold by — plus roughly how many truckloads that means.</p>
+          </div>
+          <CftCalculator materials={catalog.map((p) => p.name)} truckSizes={biz.truckSizesCft} />
+        </div>
       </section>
 
       {/* HOW TO ORDER */}
-      <section id="how-to-order" className="scroll-mt-20 bg-stone-900 py-20 text-white">
-        <div className="container-x">
-          <p className="eyebrow text-brand-400">How to order · কিভাবে অর্ডার করবেন</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Three simple steps</h2>
-          <ol className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              { t: "Place your order", d: "Fill the online form with product, size, quantity (CFT) and delivery address. You get an order number instantly." },
-              { t: "We call to confirm", d: "We confirm today's price, delivery date and payment details with you by phone or WhatsApp." },
-              { t: "Delivery to your site", d: "Your load is dispatched. Track the status any time with your order number and phone." },
-            ].map((s, i) => (
-              <li key={s.t} className="rounded-2xl bg-white/5 p-6 ring-1 ring-white/10">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-500 text-lg font-extrabold">{i + 1}</span>
-                <h3 className="mt-4 text-lg font-bold">{s.t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-stone-300">{s.d}</p>
-              </li>
-            ))}
+      <section id="how-to-order" className="bs-section">
+        <div className="bs-wrap">
+          <div className="bs-sec-head">
+            <h2>How ordering works</h2>
+            <p>Three simple steps — most orders are confirmed with a single phone call or message.</p>
+          </div>
+          <ol className="bs-steps">
+            <li className="bs-step"><span className="bs-num">01</span><h3>Place your order</h3><p>Choose the material, size and quantity in CFT (or use the calculator above) and your delivery address. You get an order number instantly.</p></li>
+            <li className="bs-step"><span className="bs-num">02</span><h3>We call to confirm</h3><p>We confirm today&apos;s full price including delivery, the delivery day and payment details with you by phone or WhatsApp.</p></li>
+            <li className="bs-step"><span className="bs-num">03</span><h3>Delivery to your site</h3><p>Your load is dispatched. Track its status any time with your order number and phone, and check the material when it arrives.</p></li>
           </ol>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link href="/order" className="btn-primary">Start your order <ArrowRightIcon className="h-4 w-4" /></Link>
-            <Link href="/track" className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15">Track an existing order</Link>
+          <div className="bs-steps-actions">
+            <Link href="/order" className="bs-btn bs-btn-accent">Start your order</Link>
+            <Link href="/track" className="bs-btn bs-btn-outline">Track an existing order</Link>
           </div>
         </div>
       </section>
 
-      {/* DELIVERY + CONTACT */}
-      <section id="contact" className="container-x scroll-mt-20 py-20">
-        <div className="grid gap-8 lg:grid-cols-2">
-          <div>
-            <p className="eyebrow">Delivery areas</p>
-            <h2 className="section-title">Where we deliver</h2>
-            {biz.areas.length > 0 ? (
-              <ul className="mt-6 flex flex-wrap gap-2">
-                {biz.areas.map((a) => <li key={a} className="rounded-full bg-white px-4 py-2 text-sm font-medium text-stone-700 ring-1 ring-stone-200">{a}</li>)}
-              </ul>
-            ) : (
-              <p className="mt-4 text-stone-600">Call or WhatsApp us with your location and we&apos;ll confirm delivery and transport cost.</p>
-            )}
-            <div className="mt-8 flex items-start gap-3 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
-              <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
-              <div>
-                <p className="font-bold text-ink">Our location</p>
-                <p className="text-stone-600">{biz.address}</p>
-              </div>
-            </div>
-            {biz.businessHours && (
-              <div className="mt-3 flex items-start gap-3 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
-                <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
-                <div><p className="font-bold text-ink">Business hours</p><p className="text-stone-600">{biz.businessHours}</p></div>
-              </div>
-            )}
+      {/* CONTACT + DELIVERY */}
+      <section id="contact" className="bs-section">
+        <div className="bs-wrap">
+          <div className="bs-sec-head">
+            <h2>Find us</h2>
+            <p>Based in Bhulaganj, Sylhet. Call or message us on WhatsApp — we reply with today&apos;s price and delivery details.</p>
           </div>
-          <div className="card p-6 sm:p-8">
-            <p className="eyebrow">Contact</p>
-            <h2 className="mt-2 text-2xl font-extrabold text-ink">Talk to us directly</h2>
-            <p className="mt-2 text-stone-600">For today&apos;s price, bulk orders or delivery questions.</p>
-            <div className="mt-6 grid gap-3">
+          <div className="bs-contact-grid">
+            <div className="bs-panel">
+              <h3>Contact details</h3>
+              {biz.hasName && (
+                <div className="bs-contact-row"><span className="bs-k">Business name</span><span>{biz.displayName}</span></div>
+              )}
               {biz.phone && (
-                <a href={`tel:${biz.phone}`} className="btn-dark w-full text-base"><PhoneIcon /> Call {prettyPhone(biz.phone)}</a>
+                <div className="bs-contact-row">
+                  <span className="bs-k">Phone / WhatsApp</span>
+                  <span className="bs-contact-num"><a href={telHref(biz.phone)}>{prettyPhone(biz.phone)}</a></span>
+                  <span className="bs-contact-actions">
+                    {orderWa && <a href={orderWa} target="_blank" rel="noopener noreferrer" className="bs-btn bs-btn-wa bs-btn-small"><WhatsAppIcon className="h-4 w-4" /> Chat on WhatsApp</a>}
+                    <a href={telHref(biz.phone)} className="bs-btn bs-btn-outline bs-btn-small"><PhoneIcon className="h-4 w-4" /> Call now</a>
+                  </span>
+                </div>
               )}
-              {biz.whatsappIntl && (
-                <a href={priceWa} target="_blank" rel="noopener noreferrer" className="btn-wa w-full text-base"><WhatsAppIcon /> WhatsApp us</a>
+              {biz.email && (
+                <div className="bs-contact-row"><span className="bs-k">Email</span><a href={`mailto:${biz.email}`}>{biz.email}</a></div>
               )}
+              <div className="bs-contact-row"><span className="bs-k">Yard address</span><span>{address}</span></div>
+              {biz.businessHours && (
+                <div className="bs-contact-row"><span className="bs-k">Business hours</span><span>{biz.businessHours}</span></div>
+              )}
+              <div className="bs-contact-row"><span className="bs-k">On the map</span><a href={mapsHref(address)} target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a></div>
               {biz.facebookUrl && (
-                <a href={biz.facebookUrl} target="_blank" rel="noopener noreferrer" className="btn-outline w-full text-base"><FacebookIcon className="h-5 w-5 text-[#1877F2]" /> Facebook page</a>
+                <div className="bs-contact-row"><span className="bs-k">Facebook</span><a href={biz.facebookUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2"><FacebookIcon className="h-4 w-4" /> Visit our Facebook Page ↗</a></div>
               )}
-              <Link href="/order" className="btn-primary w-full text-base">Order online</Link>
+            </div>
+            <div className="bs-panel">
+              <h3>Delivery areas</h3>
+              {biz.areas.length > 0 ? (
+                <>
+                  <p className="mt-0 text-[#575046]">We deliver to these areas. Not on the list? Ask us — tell us where your site is.</p>
+                  <ul className="bs-areas">{biz.areas.map((a) => <li key={a}>{a}</li>)}</ul>
+                </>
+              ) : (
+                <p className="mt-0 text-[#575046]">We are based in Bhulaganj, Sylhet. Tell us where your site is when you order, and we will confirm whether we can deliver there and what the delivery charge will be.</p>
+              )}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Link href="/order" className="bs-btn bs-btn-accent bs-btn-small">Order online</Link>
+                <Link href="/track" className="bs-btn bs-btn-outline bs-btn-small">Track your order</Link>
+              </div>
             </div>
           </div>
         </div>
