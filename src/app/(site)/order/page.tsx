@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getCatalog, effectivePrice } from "@/lib/catalog";
-import { getPublicBusiness } from "@/lib/settings";
+import { effectivePrice } from "@/lib/catalog";
+import { loadSiteData } from "@/lib/site-data";
 import { todayDhakaISO } from "@/lib/format";
 import { isValidTruckSize } from "@/lib/trucks";
 import { OrderForm, type FormProduct } from "@/components/order-form";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function OrderPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const [biz, catalog] = await Promise.all([getPublicBusiness(), getCatalog()]);
+  const { biz, catalog } = await loadSiteData();
   const products: FormProduct[] = catalog.map((p) => ({
     id: p.id,
     name: p.name,

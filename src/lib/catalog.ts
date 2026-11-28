@@ -1,9 +1,13 @@
 import "server-only";
+import { cache } from "react";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Product, ProductSize } from "@/db/schema";
 
 export type CatalogProduct = Product & { sizes: ProductSize[] };
+
+/** Enabled products for the public site. Cached per request, so layout + page share one query. */
+export const getPublicCatalog = cache(() => getCatalog());
 
 export async function getCatalog(opts: { includeDisabled?: boolean } = {}): Promise<CatalogProduct[]> {
   const db = await getDb();

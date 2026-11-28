@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/site";
-import { BUSINESS_NAME_FALLBACK, getPublicBusiness } from "@/lib/settings";
+import { BUSINESS_NAME_FALLBACK } from "@/lib/settings";
+import { loadBusiness } from "@/lib/site-data";
 
 // Self-hosted at build time by next/font (no request to Google from the visitor's browser).
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow", display: "swap" });
@@ -16,7 +17,7 @@ const description =
 export async function generateMetadata(): Promise<Metadata> {
   let siteName = BUSINESS_NAME_FALLBACK;
   try {
-    const b = await getPublicBusiness();
+    const b = await loadBusiness();
     siteName = b.displayName;
   } catch {
     /* DB unavailable: fall back to generic name */

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getCatalog, fromPrice, effectivePrice } from "@/lib/catalog";
-import { getPublicBusiness } from "@/lib/settings";
+import { fromPrice, effectivePrice } from "@/lib/catalog";
+import { loadSiteData } from "@/lib/site-data";
 import { formatTaka } from "@/lib/format";
 import { prettyPhone } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
@@ -50,7 +50,7 @@ const SAMPLES: { group: "stone" | "sand"; productSlug: string; label: string; sr
 
 
 export default async function HomePage() {
-  const [biz, catalog] = await Promise.all([getPublicBusiness(), getCatalog()]);
+  const { biz, catalog } = await loadSiteData();
   const orderWa = biz.whatsappIntl ? waLink(biz.whatsappIntl, ORDER_WA_TEXT) : "";
   const waLabel = prettyPhone(biz.whatsapp || biz.phone);
   const address = biz.address || "Bhulaganj, Sylhet, Bangladesh";

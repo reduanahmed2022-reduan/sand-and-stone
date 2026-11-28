@@ -1,11 +1,10 @@
 import { SiteFooter, SiteHeader, WhatsAppFloat } from "@/components/site-chrome";
-import { getPublicBusiness } from "@/lib/settings";
-import { getCatalog } from "@/lib/catalog";
+import { loadSiteData } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [biz, catalog] = await Promise.all([getPublicBusiness(), getCatalog()]);
+  const { biz, catalog } = await loadSiteData();
   const products = catalog.map((p) => ({ id: p.id, name: p.name, nameBn: p.nameBn, sizes: p.sizes.map((s) => ({ id: s.id, label: s.label })) }));
   return (
     <>

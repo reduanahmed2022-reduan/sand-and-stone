@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { TrackForm } from "@/components/track-form";
-import { getPublicBusiness } from "@/lib/settings";
+import { loadBusiness } from "@/lib/site-data";
 
 export const metadata: Metadata = {
   title: "Track Your Order",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default async function TrackPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const biz = await getPublicBusiness();
+  const biz = await loadBusiness();
   const initial = typeof sp.order === "string" ? sp.order.slice(0, 20).toUpperCase() : "";
   return (
     <div className="container-x py-10 sm:py-14">

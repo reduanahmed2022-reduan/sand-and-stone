@@ -39,11 +39,17 @@ async function create(): Promise<DB> {
   }
 
   const postgres = (await import("postgres")).default;
+  // max must be > 1: with a single connection postgres.js *pipelines* concurrent queries
+  // (several queries sent before the first answer arrives). Supabase's transaction pooler
+  // (port 6543) does not handle pipelined queries and the page hangs forever. A page render
+  // runs 2–3 queries at the same time, so several connections let each query have its own.
+  const poolMax = Math.min(Math.max(Number(process.env.DB_POOL_MAX) || 5, 2), 20);
   const client = postgres(url, {
-    max: process.env.VERCEL ? 1 : 5,
+    max: poolMax,
     prepare: false, // required for Supabase transaction pooler / PgBouncer
     idle_timeout: 20,
     connect_timeout: 10,
+    max_lifetime: 60 * 30,
   });
   return drizzle(client, { schema });
 }
