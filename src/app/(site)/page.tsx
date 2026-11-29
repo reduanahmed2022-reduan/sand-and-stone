@@ -47,14 +47,14 @@ const GALLERY = [
   { src: galleryTruckImg, alt: "A dump truck unloading crushed stone at a site", caption: "Truck unload" },
 ];
 
-const SAMPLES: { group: "stone" | "sand"; productSlug: string; label: string; src: typeof heroImg; alt: string }[] = [
+const SAMPLES: { group: "stone" | "sand"; productSlug: string; label: string; orderSize?: string; src: typeof heroImg; alt: string }[] = [
   { group: "stone", productSlug: "stone", label: '3/4"', src: sampleStone34a, alt: '3/4" stone chips in hand at our Bhulaganj yard' },
   { group: "stone", productSlug: "stone", label: '3/4"', src: sampleStone34b, alt: '3/4" stone chips stockpiled at our Bhulaganj yard' },
   { group: "stone", productSlug: "stone", label: '1/2"', src: sampleStone12, alt: '1/2" stone chips stockpiled at our Bhulaganj yard' },
   { group: "stone", productSlug: "stone", label: "16 mili", src: sampleStone16, alt: "16 mili stone chips in hand at our Bhulaganj yard" },
-  { group: "sand", productSlug: "river-sand", label: "River Sand", src: sampleSand1, alt: "A handful of river sand from our Bhulaganj yard" },
-  { group: "sand", productSlug: "river-sand", label: "River Sand", src: sampleSand2, alt: "River sand in hand at our Bhulaganj yard" },
-  { group: "sand", productSlug: "river-sand", label: "River Sand", src: sampleSand3, alt: "A sample of river sand in a glass bowl, from our Bhulaganj yard" },
+  { group: "sand", productSlug: "river-sand", label: "Selection Sand 2.6 – 2.7", orderSize: "Selection Sand – 2.6", src: sampleSand1, alt: "Selection sand grade 2.6 to 2.7 in hand at our Bhulaganj yard" },
+  { group: "sand", productSlug: "river-sand", label: "Selection Sand 2.5", orderSize: "Selection Sand – 2.5", src: sampleSand2, alt: "Selection sand grade 2.5 in hand at our Bhulaganj yard" },
+  { group: "sand", productSlug: "river-sand", label: "Selection Sand 2.2 – 2.3", orderSize: "Selection Sand – 2.2", src: sampleSand3, alt: "Selection sand grade 2.2 to 2.3 in a glass bowl, from our Bhulaganj yard" },
 ];
 
 
@@ -141,7 +141,7 @@ export default async function HomePage() {
                       <Image src={x.src} alt={x.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1080px) 33vw, 270px" placeholder="blur" />
                       <span className="bs-sample-badge">{x.label}</span>
                     </div>
-                    <Link href={sampleHref(x.productSlug, x.label)} className="bs-sample-order">{sampleHasSize(x.productSlug, x.label) ? "Order this size →" : "Order →"}</Link>
+                    <Link href={sampleHref(x.productSlug, x.orderSize ?? x.label)} className="bs-sample-order">{sampleHasSize(x.productSlug, x.orderSize ?? x.label) ? "Order this size →" : "Order →"}</Link>
                   </li>
                 ))}
               </ul>
