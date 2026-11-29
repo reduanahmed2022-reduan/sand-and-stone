@@ -116,6 +116,12 @@ body { @apply bg-sand text-stone-800 antialiased; font-size: 17px; line-height: 
 @media (min-width: 1080px) and (max-width: 1365px) { .bs-brand-name { font-size: 1.1rem; } .bs-nav-inner { gap: 10px; } }
 @media (min-width: 640px) { .bs-nav-wa { display: inline-flex; } }
 
+.bs-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 820px) { .bs-gallery { grid-template-columns: 1fr; } }
+.bs-gallery figure { margin: 0; border-radius: 14px; overflow: hidden; position: relative; border: 1px solid #d8d1c2; height: 230px; background: #e9e4d9; }
+.bs-gallery img { object-fit: cover; }
+.bs-gallery figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 16px 12px; color: #fff; font-weight: 600; background: linear-gradient(transparent, rgba(15,11,6,.78)); z-index: 1; }
+
 /* Hero */
 .bs-hero { position: relative; color: #fff; min-height: min(580px, 78vh); display: flex; align-items: center; overflow: hidden; background: #211c15; }
 .bs-hero-img { object-fit: cover; }

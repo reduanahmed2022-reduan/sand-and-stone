@@ -10,7 +10,10 @@ import { CftCalculator } from "@/components/cft-calculator";
 import { mapsHref, ORDER_WA_TEXT, telHref } from "@/components/site-chrome";
 import { FacebookIcon, MapPinIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons";
 
-import heroImg from "../../../public/images/hero-yard-stone.webp";
+import heroImg from "../../../public/images/hero-stone-pile.webp";
+import galleryStoneImg from "../../../public/images/yard-graded-stone.webp";
+import gallerySandImg from "../../../public/images/loader.webp";
+import galleryTruckImg from "../../../public/images/truck-delivery.webp";
 import productSandImg from "../../../public/images/product-sand.webp";
 import productStoneImg from "../../../public/images/product-stone.webp";
 import sampleStone34a from "../../../public/images/sample-stone-3-4-a.webp";
@@ -38,6 +41,12 @@ const PRODUCT_PHOTOS: Record<string, { src: typeof heroImg; alt: string }> = {
  * Stone sizes confirmed by the owner (2026-11-28). Sand grades NOT yet confirmed —
  * the three sand photos are labelled plain "River Sand" until he says which grade each is.
  */
+const GALLERY = [
+  { src: galleryStoneImg, alt: "Graded stone stacked into large piles at a supply yard", caption: "Stone stock" },
+  { src: gallerySandImg, alt: "A wheel loader scooping sand into a truck", caption: "Sand stock" },
+  { src: galleryTruckImg, alt: "A dump truck unloading crushed stone at a site", caption: "Truck unload" },
+];
+
 const SAMPLES: { group: "stone" | "sand"; productSlug: string; label: string; src: typeof heroImg; alt: string }[] = [
   { group: "stone", productSlug: "stone", label: '3/4"', src: sampleStone34a, alt: '3/4" stone chips in hand at our Bhulaganj yard' },
   { group: "stone", productSlug: "stone", label: '3/4"', src: sampleStone34b, alt: '3/4" stone chips stockpiled at our Bhulaganj yard' },
@@ -76,7 +85,7 @@ export default async function HomePage() {
     name: biz.displayName,
     description: biz.tagline,
     url: getSiteUrl(),
-    image: `${getSiteUrl()}/images/hero-yard-stone.webp`,
+    image: `${getSiteUrl()}/images/hero-stone-pile.webp`,
     telephone: biz.phone ? `+88${biz.phone}` : undefined,
     address: { "@type": "PostalAddress", addressLocality: "Bhulaganj", addressRegion: "Sylhet", addressCountry: "BD" },
     sameAs: biz.facebookUrl ? [biz.facebookUrl] : undefined,
@@ -89,7 +98,7 @@ export default async function HomePage() {
 
       {/* HERO */}
       <section className="bs-hero" aria-label="Introduction">
-        <Image src={heroImg} alt="Stone chips stockpiled at our Bhulaganj yard" fill priority sizes="100vw" placeholder="blur" className="bs-hero-img" />
+        <Image src={heroImg} alt="A large stockpile of graded stone at a supply yard under a blue sky" fill priority sizes="100vw" placeholder="blur" className="bs-hero-img" />
         <div className="bs-wrap bs-hero-content">
           <span className="bs-hero-loc"><MapPinIcon className="h-4 w-4" /> {address}</span>
           <h1>River sand &amp; stone, by the truckload</h1>
@@ -197,6 +206,24 @@ export default async function HomePage() {
                 </article>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* GALLERY */}
+      <section id="yard" className="bs-section">
+        <div className="bs-wrap">
+          <div className="bs-sec-head">
+            <h2>In bulk, by the truckload</h2>
+            <p>Sand and stone are sold loose in bulk, measured in CFT, and delivered by dump truck.</p>
+          </div>
+          <div className="bs-gallery">
+            {GALLERY.map((g) => (
+              <figure key={g.caption}>
+                <Image src={g.src} alt={g.alt} fill sizes="(max-width: 820px) 100vw, 360px" placeholder="blur" />
+                <figcaption>{g.caption}</figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </section>
