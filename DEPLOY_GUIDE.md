@@ -130,3 +130,5 @@ Email kaj na korleo order kokhono harabe na — admin panel e shob somoy thakbe.
 **Truck size bodlate:** Admin → Settings → **Truck sizes (CFT)** e likhun, jemon `200, 400, 600, 700`. Customer chaile "Other size" e nijer truck er CFT (50–2000) likhte pare.
 
 **Free plan limit:** Supabase free project 1 shoptaho kono activity na thakle "pause" hote pare — dashboard e giye **Restore** dilei chalu hoy. Niyomito order ashle eta hoy na. Business boro hole paid plan nite paren.
+
+**Page load hoy na / ghurte thake:** Database e connect na hole website ekhon 8 second por default info diye page dekhay (hang kore na). Tokhon Supabase project pause hoyeche kina ar Vercel e `DATABASE_URL` (port 6543) thik ache kina dekhun. `DB_POOL_MAX` set korar dorkar nei (default 5).
