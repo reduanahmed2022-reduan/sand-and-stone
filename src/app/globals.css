@@ -97,13 +97,13 @@ body { @apply bg-sand text-stone-800 antialiased; font-size: 17px; line-height: 
 .bs-btn-small { padding: 9px 16px; min-height: 42px; font-size: .95rem; }
 
 /* Header */
-.bs-nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, #f3f0ea 90%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid #d8d1c2; }
+.bs-nav { position: sticky; top: 0; z-index: 50; background: #f3f0ea; border-bottom: 1px solid #d8d1c2; }
 .bs-nav-inner { display: flex; align-items: center; gap: 14px; min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
 .bs-brand { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; text-decoration: none; color: #26221c; min-width: 0; }
 .bs-brand-name { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; letter-spacing: .02em; color: #92400e; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-brand-sub { font-size: .8rem; color: #575046; margin-top: 2px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-nav-links { display: none; gap: 2px; align-items: center; }
-.bs-nav-links a { color: #26221c; text-decoration: none; font-weight: 600; font-size: .95rem; padding: 8px 11px; border-radius: 8px; min-height: 38px; display: inline-flex; align-items: center; }
+.bs-nav-links a { color: #26221c; text-decoration: none; font-weight: 600; font-size: .95rem; padding: 8px 11px; border-radius: 8px; min-height: 38px; display: inline-flex; align-items: center; white-space: nowrap; }
 .bs-nav-links a:hover { background: #e9e4d9; }
 .bs-nav-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .bs-nav-cta { background: #b45309; color: #fff; border-radius: 9px; font-weight: 700; font-size: .95rem; padding: 9px 14px; min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; }
@@ -112,7 +112,8 @@ body { @apply bg-sand text-stone-800 antialiased; font-size: 17px; line-height: 
 .bs-nav-track:hover { background: #fef3c7; }
 @media (max-width: 420px) { .bs-nav-track, .bs-nav-cta { padding: 8px 9px; font-size: .85rem; } }
 .bs-nav-wa { display: none; }
-@media (min-width: 1080px) { .bs-nav-links { display: flex; } }
+@media (min-width: 1080px) { .bs-nav-links { display: flex; } .bs-nav-links a { padding: 8px 8px; } }
+@media (min-width: 1080px) and (max-width: 1365px) { .bs-brand-name { font-size: 1.1rem; } .bs-nav-inner { gap: 10px; } }
 @media (min-width: 640px) { .bs-nav-wa { display: inline-flex; } }
 
 /* Hero */
